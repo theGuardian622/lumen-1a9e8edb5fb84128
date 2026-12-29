@@ -1130,7 +1130,7 @@
 
   <div class="night-layer" id="nightLayer" aria-hidden="true">
     <div class="night-backdrop">
-      <img class="night-castle" width="1774" height="2261" data-asset="ticket-castle-hd.jpg" decoding="async" alt="" draggable="false">
+      <img class="night-castle" width="1774" height="2261" src="assets/ticket-castle-hd.jpg" decoding="async" alt="" draggable="false">
     </div>
     <canvas id="night-fireworks"></canvas>
     <div class="night-vignette"></div>
@@ -1205,10 +1205,10 @@
     <div class="album" id="album" role="button" tabindex="0" aria-label="翻到第二张图片" aria-describedby="albumCount">
       <div class="album-card" id="albumCard">
         <div class="album-face album-face--front" id="albumFaceFront">
-          <img width="1400" height="1867" data-asset="photo.jpg" decoding="async" alt="手写的门票兑换券：凭此可找 LJW 兑换刘宪华门票一张，永久有效，不会不认。" draggable="false">
+          <img width="1400" height="1867" src="assets/photo.jpg" decoding="async" alt="手写的门票兑换券：凭此可找 LJW 兑换刘宪华门票一张，永久有效，不会不认。" draggable="false">
         </div>
         <div class="album-face album-face--back" id="albumFaceBack" aria-hidden="true">
-          <img width="1400" height="1867" data-asset="photo-2.jpg" data-defer="true" decoding="async" alt="第二张图片（占位，暂时使用门票图片）" draggable="false">
+          <img width="1400" height="1867" src="assets/photo-2.jpg" decoding="async" alt="第二张图片（占位，暂时使用门票图片）" draggable="false">
         </div>
       </div>
     </div>
@@ -1351,96 +1351,6 @@
 (function () {
   'use strict';
 
-  var localHost = location.protocol === 'file:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1' || location.hostname === '[::1]';
-  var cdnBases = [
-    'https://cdn.jsdelivr.net/gh/theGuardian622/lumen-1a9e8edb5fb84128@main/assets/',
-    'https://gcore.jsdelivr.net/gh/theGuardian622/lumen-1a9e8edb5fb84128@main/assets/',
-    'https://fastly.jsdelivr.net/gh/theGuardian622/lumen-1a9e8edb5fb84128@main/assets/',
-    'https://cdn.jsdmirror.com/gh/theGuardian622/lumen-1a9e8edb5fb84128@main/assets/'
-  ];
-  var images = Array.prototype.slice.call(document.querySelectorAll('img[data-asset]'));
-  var mainImages = images.filter(function (img) { return !img.hasAttribute('data-defer'); });
-  var deferredImages = images.filter(function (img) { return img.hasAttribute('data-defer'); });
-  var started = false;
-  var deferredStarted = false;
-
-  function sourceList(file) {
-    if (localHost) return ['assets/' + file];
-    var list = [];
-    for (var i = 0; i < cdnBases.length; i += 1) list.push(cdnBases[i] + file);
-    list.push('assets/' + file);
-    return list;
-  }
-
-  function loadImage(img) {
-    return new Promise(function (resolve) {
-      if (img.getAttribute('data-loading') === 'done') {
-        resolve();
-        return;
-      }
-      img.setAttribute('data-loading', 'loading');
-      var sources = sourceList(img.getAttribute('data-asset'));
-      var index = 0;
-      var timer = 0;
-      var finished = false;
-
-      function clearTimer() {
-        if (timer) {
-          window.clearTimeout(timer);
-          timer = 0;
-        }
-      }
-
-      function next() {
-        if (finished) return;
-        clearTimer();
-        if (index >= sources.length) {
-          img.setAttribute('data-loading', 'failed');
-          resolve();
-          return;
-        }
-        img.src = sources[index];
-        index += 1;
-        timer = window.setTimeout(function () {
-          if (finished || img.naturalWidth > 0) return;
-          next();
-        }, 10000);
-      }
-
-      img.addEventListener('load', function () {
-        if (finished) return;
-        finished = true;
-        clearTimer();
-        img.setAttribute('data-loading', 'done');
-        resolve();
-      });
-      img.addEventListener('error', next);
-      next();
-    });
-  }
-
-  function startDeferred() {
-    if (deferredStarted) return;
-    deferredStarted = true;
-    for (var i = 0; i < deferredImages.length; i += 1) loadImage(deferredImages[i]);
-  }
-
-  function startImages() {
-    if (started) return;
-    started = true;
-    Promise.all(mainImages.map(loadImage)).then(startDeferred);
-  }
-
-  document.addEventListener('hanabi:opening', function () {
-    window.setTimeout(startImages, 350);
-  });
-})();
-</script>
-
-<script>
-(function () {
-  'use strict';
-
   var stage = document.getElementById('stage');
   var envWrap = document.getElementById('envWrap');
   var envelope = document.getElementById('envelope');
@@ -1561,7 +1471,6 @@
     if (phase !== 'closed') return;
     phase = 'opening';
     startMusic();
-    document.dispatchEvent(new CustomEvent('hanabi:opening'));
     try { if (navigator.vibrate) navigator.vibrate(12); } catch (e) {}
     crumbBurst();
     envWrap.inert = true;
