@@ -10,7 +10,6 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230a1a2c'/%3E%3Ccircle cx='32' cy='32' r='23' fill='none' stroke='%23d2b077' stroke-opacity='.55' stroke-width='3'/%3E%3Cpath d='M32 12C34 25 39 30 52 32C39 34 34 39 32 52C30 39 25 34 12 32C25 30 30 25 32 12Z' fill='%23eccd94'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="dns-prefetch" href="//cdn.jsdelivr.net">
-<link rel="preload" as="image" href="assets/ticket-castle-hd.jpg">
 <style>
 @font-face{
   font-family:"Envelope Latin";
@@ -1121,7 +1120,7 @@
 
   <div class="backdrop" aria-hidden="true">
     <div class="bg-photo" aria-hidden="true">
-      <img src="assets/castle-bg.jpg" alt="" draggable="false">
+      <img width="500" height="641" data-local-src="assets/castle-bg.jpg" data-online-src="https://cdn.jsdelivr.net/gh/theGuardian622/lumen-1a9e8edb5fb84128@main/assets/castle-bg.jpg" alt="" draggable="false">
     </div>
     <div class="bg-veil" aria-hidden="true"></div>
     <div class="vignette"></div>
@@ -1130,7 +1129,7 @@
 
   <div class="night-layer" id="nightLayer" aria-hidden="true">
     <div class="night-backdrop">
-      <img class="night-castle" src="assets/ticket-castle-hd.jpg" alt="" draggable="false">
+      <img class="night-castle" width="1774" height="2261" data-local-src="assets/ticket-castle-hd.jpg" data-online-src="https://cdn.jsdelivr.net/gh/theGuardian622/lumen-1a9e8edb5fb84128@main/assets/ticket-castle-hd.jpg" alt="" draggable="false">
     </div>
     <canvas id="night-fireworks"></canvas>
     <div class="night-vignette"></div>
@@ -1205,10 +1204,10 @@
     <div class="album" id="album" role="button" tabindex="0" aria-label="翻到第二张图片" aria-describedby="albumCount">
       <div class="album-card" id="albumCard">
         <div class="album-face album-face--front" id="albumFaceFront">
-          <img src="assets/photo.jpg" alt="手写的门票兑换券：凭此可找 LJW 兑换刘宪华门票一张，永久有效，不会不认。" draggable="false">
+          <img width="1400" height="1867" data-local-src="assets/photo.jpg" data-online-src="https://cdn.jsdelivr.net/gh/theGuardian622/lumen-1a9e8edb5fb84128@main/assets/photo.jpg" alt="手写的门票兑换券：凭此可找 LJW 兑换刘宪华门票一张，永久有效，不会不认。" draggable="false">
         </div>
         <div class="album-face album-face--back" id="albumFaceBack" aria-hidden="true">
-          <img src="assets/photo-2.jpg" alt="第二张图片（占位，暂时使用门票图片）" draggable="false">
+          <img width="1400" height="1867" data-local-src="assets/photo-2.jpg" data-online-src="https://cdn.jsdelivr.net/gh/theGuardian622/lumen-1a9e8edb5fb84128@main/assets/photo-2.jpg" alt="第二张图片（占位，暂时使用门票图片）" draggable="false">
         </div>
       </div>
     </div>
@@ -1346,6 +1345,45 @@
   <div class="sr-only" id="live" role="status" aria-live="polite" aria-atomic="true"></div>
   <audio id="bgm" preload="auto"></audio>
 </main>
+
+<script>
+(function () {
+  'use strict';
+
+  var localHost = location.protocol === 'file:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1' || location.hostname === '[::1]';
+  var images = document.querySelectorAll('img[data-local-src]');
+
+  for (var i = 0; i < images.length; i += 1) {
+    (function (img) {
+      var local = img.getAttribute('data-local-src');
+      var online = img.getAttribute('data-online-src');
+      if (!local) return;
+      if (localHost || !online) {
+        img.src = local;
+        return;
+      }
+
+      var settled = false;
+      var timer = 0;
+      function settle() {
+        if (settled) return;
+        settled = true;
+        if (timer) window.clearTimeout(timer);
+      }
+      function fallback() {
+        if (settled) return;
+        settle();
+        img.src = local;
+      }
+
+      img.addEventListener('load', settle);
+      img.addEventListener('error', fallback);
+      timer = window.setTimeout(fallback, 5000);
+      img.src = online;
+    })(images[i]);
+  }
+})();
+</script>
 
 <script>
 (function () {
