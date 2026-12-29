@@ -789,6 +789,21 @@ window.__assetFallback = (function () {
   pointer-events:none;
 }
 .album-slot svg{width:44px; height:44px; display:block;}
+/* The third page is a full 3:4 note: bigger, uncropped, and fitted between the top bar and pager. */
+.photo-wrap.is-third{
+  top:calc(50% - 36px);
+  width:min(96vw, 460px, calc((100dvh - 256px) * 0.75));
+}
+.photo-wrap.is-third .album-card{padding-bottom:133.3333%;}
+.photo-wrap.is-third .album-face--third img{
+  left:0;
+  top:0;
+  width:100%;
+  height:100%;
+  transform:none;
+  object-fit:contain;
+  object-position:center;
+}
 .album:focus-visible .album-face{
   outline:2px solid var(--h-gold-soft);
   outline-offset:4px;
@@ -1250,7 +1265,7 @@ window.__assetFallback = (function () {
     </div>
   </div>
 
-<!-- 相册图片口子：前两张为 assets/photo.jpg 与 assets/photo-2-v2.jpg；第三页目前是占位，等图片来了再替换 album-slot；也可以在这里改文件名和 alt 文案。 -->
+<!-- 相册图片：三张依次为 assets/photo.jpg、assets/photo-2-v2.jpg、assets/photo-3.jpg；第三页为手绘玫瑰与留言。 -->
   <figure class="photo-wrap" id="photoWrap" aria-hidden="true" aria-label="回忆图片，可翻页">
     <div class="album" id="album" role="button" tabindex="0" aria-label="翻到第二张图片" aria-describedby="albumCount">
       <div class="album-card" id="albumCard">
@@ -1261,12 +1276,7 @@ window.__assetFallback = (function () {
           <img width="1400" height="1867" data-asset="photo-2-v2.jpg" style="top:39%" src="https://cdn.jsdmirror.com/gh/theGuardian622/lumen-1a9e8edb5fb84128@main/assets/photo-2-v2.jpg" onerror="__assetFallback(this)" fetchpriority="low" decoding="async" alt="手写的备选纸条：别急。如果票买不到，黄牛票也没了，还有备选。凭此可兑换迪士尼年卡（永久有效）。" draggable="false">
         </div>
         <div class="album-face album-face--third" id="albumFaceThird" aria-hidden="true">
-          <div class="album-slot" aria-hidden="true">
-            <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
-              <path d="M24 6c2.4 11.8 6.6 16 18.4 18.4C30.6 26.8 26.4 31 24 42.8 21.6 31 17.4 26.8 5.6 24.4 17.4 22 21.6 17.8 24 6Z"/>
-              <circle cx="24" cy="24" r="2.2" fill="currentColor" stroke="none"/>
-            </svg>
-          </div>
+          <img width="1400" height="1867" data-asset="photo-3.jpg" src="https://cdn.jsdmirror.com/gh/theGuardian622/lumen-1a9e8edb5fb84128@main/assets/photo-3.jpg" onerror="__assetFallback(this)" fetchpriority="low" decoding="async" alt="手绘玫瑰与手写留言：Happy Every Day。" draggable="false">
         </div>
       </div>
     </div>
@@ -1737,6 +1747,7 @@ window.__assetFallback = (function () {
     } else if (albumPage === 0) {
       dom.album.classList.remove('is-front3');
     }
+    if (dom.photoWrap) dom.photoWrap.classList.toggle('is-third', albumPage === 2);
     // Page 2 (index 1) keeps whichever front face was active; it stays facing away while flipped.
     dom.albumPrev.disabled = albumPage === 0;
     dom.albumNext.disabled = albumPage === 2;
