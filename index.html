@@ -10,6 +10,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230a1a2c'/%3E%3Ccircle cx='32' cy='32' r='23' fill='none' stroke='%23d2b077' stroke-opacity='.55' stroke-width='3'/%3E%3Cpath d='M32 12C34 25 39 30 52 32C39 34 34 39 32 52C30 39 25 34 12 32C25 30 30 25 32 12Z' fill='%23eccd94'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="dns-prefetch" href="//cdn.jsdelivr.net">
+<link rel="preload" as="image" href="assets/ticket-castle.jpg">
 <style>
 @font-face{
   font-family:"Envelope Latin";
@@ -566,7 +567,7 @@
   }
 
 /* ============================================================
-   After-open layer: interactive night-garden fireworks
+   After-open layer: castle photo backdrop + interactive fireworks
    ============================================================ */
 :root{
   --h-cream:#f7ebd9;
@@ -589,7 +590,7 @@
   z-index:2;
   overflow:hidden;
   isolation:isolate;
-  background:#04050d;
+  background:#030409;
   opacity:0;
   visibility:hidden;
   pointer-events:none;
@@ -608,62 +609,61 @@
   height:100%;
   pointer-events:none;
 }
-#night-sky{z-index:0;}
+.night-backdrop{
+  position:absolute;
+  inset:0;
+  z-index:0;
+  overflow:hidden;
+  background:#030409;
+}
+.night-castle{
+  position:absolute;
+  left:50%;
+  top:-31%;
+  z-index:1;
+  display:block;
+  width:auto;
+  height:130%;
+  max-width:none;
+  transform:translateX(-50%);
+  filter:brightness(.98) saturate(1.04);
+  pointer-events:none;
+  -webkit-user-drag:none;
+  user-select:none;
+}
 #night-fireworks{
   z-index:2;
   cursor:crosshair;
   touch-action:none;
 }
 .stage.is-revealed #night-fireworks{pointer-events:auto;}
-#night-foreground{z-index:3;}
+@media (min-width:440px) and (min-aspect-ratio:11/10){
+  .night-castle{
+    left:0;
+    top:calc(max(18px, min(12vh, 40vh - 128px)) - 49.6vw);
+    width:100vw;
+    height:auto;
+    transform:none;
+  }
+}
 .night-vignette{
   position:absolute;
   inset:0;
   z-index:4;
   pointer-events:none;
   background:
-    radial-gradient(125% 95% at 56% 42%, transparent 42%, rgba(3,4,11,.46) 82%, rgba(2,3,8,.78) 100%),
-    linear-gradient(180deg, rgba(4,5,12,.3) 0, transparent 17%, transparent 80%, rgba(4,5,12,.34) 100%);
+    radial-gradient(125% 100% at 50% 44%, transparent 52%, rgba(3,4,11,.36) 86%, rgba(2,3,8,.66) 100%),
+    linear-gradient(180deg, rgba(3,4,11,.42) 0, transparent 16%, transparent 80%, rgba(3,4,11,.34) 100%);
 }
 .night-grain{
   position:absolute;
   inset:0;
   z-index:4;
-  opacity:.16;
+  opacity:.13;
   mix-blend-mode:soft-light;
   pointer-events:none;
   background-image:var(--grain);
   background-size:180px 180px;
-}
-.fireflies{
-  position:absolute;
-  inset:0;
-  z-index:4;
-  overflow:hidden;
-  pointer-events:none;
-}
-.firefly{
-  position:absolute;
-  left:var(--x);
-  top:var(--y);
-  width:4px;
-  height:4px;
-  border-radius:50%;
-  background:#ffe1a6;
-  box-shadow:
-    0 0 8px 2px rgba(255,205,116,.64),
-    0 0 22px 7px rgba(255,163,95,.22);
-  opacity:0;
-  will-change:transform, opacity;
-  animation:firefly-drift var(--d,14s) ease-in-out var(--delay,-3s) infinite;
-}
-@keyframes firefly-drift{
-  0%{opacity:0; transform:translate3d(0,0,0) scale(.85);}
-  12%{opacity:var(--o,.8);}
-  30%{opacity:calc(var(--o,.8) * .24);}
-  52%{opacity:var(--o,.8); transform:translate3d(calc(var(--dx,24px) * .58), calc(var(--dy,-18px) * .58), 0) scale(1);}
-  72%{opacity:calc(var(--o,.8) * .2);}
-  100%{opacity:0; transform:translate3d(var(--dx,24px), var(--dy,-18px), 0) scale(.88);}
 }
 
 /* the album card blocks sky clicks; everything around it stays interactive */
@@ -1112,7 +1112,6 @@
     transition-delay:0s !important;
     scroll-behavior:auto !important;
   }
-  .firefly{display:none;}
 }
 
 </style>
@@ -1130,18 +1129,12 @@
   <div class="grain" aria-hidden="true"></div>
 
   <div class="night-layer" id="nightLayer" aria-hidden="true">
-    <canvas id="night-sky"></canvas>
+    <div class="night-backdrop">
+      <img class="night-castle" src="assets/ticket-castle.jpg" alt="" draggable="false">
+    </div>
     <canvas id="night-fireworks"></canvas>
-    <canvas id="night-foreground"></canvas>
     <div class="night-vignette"></div>
     <div class="night-grain"></div>
-    <div class="fireflies" aria-hidden="true">
-      <i class="firefly" style="--x: 13%; --y: 75%; --dx: 34px; --dy: -28px; --d: 14s; --delay: -3s; --o: 0.72;"></i>
-      <i class="firefly" style="--x: 21%; --y: 65%; --dx: -22px; --dy: -24px; --d: 17s; --delay: -9s; --o: 0.56;"></i>
-      <i class="firefly" style="--x: 79%; --y: 83%; --dx: 26px; --dy: -30px; --d: 15s; --delay: -6s; --o: 0.68;"></i>
-      <i class="firefly" style="--x: 88%; --y: 69%; --dx: -30px; --dy: -20px; --d: 19s; --delay: -12s; --o: 0.54;"></i>
-      <i class="firefly" style="--x: 9%; --y: 88%; --dx: 25px; --dy: -36px; --d: 16s; --delay: -8s; --o: 0.6;"></i>
-    </div>
   </div>
 
 <div class="env-wrap" id="envWrap">
@@ -1600,14 +1593,10 @@
   };
 
   const canvas = {
-    sky: document.getElementById('night-sky'),
     fw: document.getElementById('night-fireworks'),
-    fg: document.getElementById('night-foreground'),
   };
   const c2d = {
-    sky: canvas.sky.getContext('2d'),
     fw: canvas.fw.getContext('2d'),
-    fg: canvas.fg.getContext('2d'),
   };
   const dom = {
     stage: document.getElementById('stage'),
@@ -1631,7 +1620,6 @@
     W: 1,
     H: 1,
     horizonY: 1,
-    dprSky: 1,
     dprFw: 1,
     isMobile: false,
     reducedMotion: dom.motionQuery.matches,
@@ -1700,681 +1688,20 @@
   }
 
   /* ————————————————————————————————————————————————
-     Garden geometry: sky, moon, ridges, lake, pavilion
-     ———————————————————————————————————————————————— */
-
-  function leftBankTop(x) {
-    const { W, H } = state;
-    const t = clamp(x / (W * 0.25), 0, 1);
-    return H * 0.915 + Math.pow(t, 2) * H * 0.075 + Math.sin(t * Math.PI) * H * 0.006;
-  }
-
-  function rightBankTop(x) {
-    const { W, H } = state;
-    const t = clamp((W - x) / (W * 0.23), 0, 1);
-    return H * 0.94 + Math.pow(t, 1.5) * H * 0.058 + Math.sin(t * Math.PI) * H * 0.004;
-  }
-
-  function midBankTop(x) {
-    const { W, H, horizonY } = state;
-    const t = clamp((x - W * 0.66) / (W * 0.34), 0, 1);
-    const hump = Math.pow(Math.sin(Math.PI * clamp(t * 0.9 + 0.05, 0, 1)), 1.3);
-    return horizonY + H * 0.04 - hump * H * 0.075 + Math.sin(t * 21 + 1.3) * H * 0.0028;
-  }
-
-  function drawStars(c) {
-    const { W, H, horizonY } = state;
-    const rng = mulberry32(20261228);
-    const rr = (min, max) => min + rng() * (max - min);
-    const count = clamp(Math.round((W * H) / 6200), 72, 260);
-    const colors = ['#fff6e8', '#e8edff', '#ffeed7', '#d9e3ff'];
-
-    for (let i = 0; i < count; i += 1) {
-      const x = rng() * W;
-      const y = rng() * horizonY * 0.9;
-      const fade = 1 - y / (horizonY * 1.2);
-      const radius = rng() < 0.9 ? rr(0.45, 1.05) : rr(1.15, 1.75);
-      c.globalAlpha = rr(0.22, 0.82) * (0.45 + 0.55 * fade);
-      c.fillStyle = colors[(rng() * colors.length) | 0];
-      c.beginPath();
-      c.arc(x, y, radius, 0, TAU);
-      c.fill();
-    }
-    c.globalAlpha = 1;
-
-    for (let i = 0; i < 6; i += 1) {
-      const x = rr(W * 0.04, W * 0.96);
-      const y = rr(horizonY * 0.04, horizonY * 0.56);
-      const s = rr(3.2, 6.4);
-      c.strokeStyle = 'rgba(255, 242, 222, 0.58)';
-      c.lineWidth = 0.75;
-      c.lineCap = 'round';
-      c.beginPath();
-      c.moveTo(x - s, y);
-      c.lineTo(x + s, y);
-      c.moveTo(x, y - s);
-      c.lineTo(x, y + s);
-      c.stroke();
-      c.fillStyle = 'rgba(255, 247, 234, 0.92)';
-      c.beginPath();
-      c.arc(x, y, 1.15, 0, TAU);
-      c.fill();
-    }
-  }
-
-  function drawMoon(c) {
-    const { W, H } = state;
-    const mx = W * (state.isMobile ? 0.82 : 0.79);
-    const my = H * (state.isMobile ? 0.19 : 0.225);
-    const mr = clamp(Math.min(W, H) * (state.isMobile ? 0.1 : 0.086), 32, 78);
-
-    let glow = c.createRadialGradient(mx, my, mr * 0.35, mx, my, mr * 4.8);
-    glow.addColorStop(0, 'rgba(255, 223, 187, 0.22)');
-    glow.addColorStop(0.22, 'rgba(255, 208, 178, 0.105)');
-    glow.addColorStop(0.56, 'rgba(170, 139, 255, 0.048)');
-    glow.addColorStop(1, 'rgba(20, 16, 40, 0)');
-    c.fillStyle = glow;
-    c.beginPath();
-    c.arc(mx, my, mr * 4.8, 0, TAU);
-    c.fill();
-
-    const disc = c.createLinearGradient(mx - mr, my - mr, mx + mr, my + mr);
-    disc.addColorStop(0, '#fff6e4');
-    disc.addColorStop(0.55, '#f5e0bf');
-    disc.addColorStop(1, '#dbb891');
-    c.fillStyle = disc;
-    c.beginPath();
-    c.arc(mx, my, mr, 0, TAU);
-    c.fill();
-
-    c.save();
-    c.beginPath();
-    c.arc(mx, my, mr, 0, TAU);
-    c.clip();
-    const blobs = [
-      [-0.34, -0.2, 0.28, 0.19, 0.075],
-      [-0.1, 0.28, 0.34, 0.23, 0.07],
-      [0.32, 0.06, 0.25, 0.2, 0.065],
-      [0.18, -0.46, 0.19, 0.12, 0.05],
-      [-0.52, 0.22, 0.14, 0.1, 0.05],
-    ];
-    for (const [bx, by, brx, bry, alpha] of blobs) {
-      c.fillStyle = `rgba(126, 99, 103, ${alpha})`;
-      c.beginPath();
-      c.ellipse(mx + bx * mr, my + by * mr, brx * mr, bry * mr, 0.45, 0, TAU);
-      c.fill();
-    }
-    glow = c.createRadialGradient(mx - mr * 0.35, my - mr * 0.35, mr * 0.2, mx, my, mr);
-    glow.addColorStop(0.6, 'rgba(84, 66, 99, 0)');
-    glow.addColorStop(1, 'rgba(52, 38, 75, 0.22)');
-    c.fillStyle = glow;
-    c.fillRect(mx - mr, my - mr, mr * 2, mr * 2);
-    c.restore();
-  }
-
-  function drawRidge(c, options) {
-    const { W, horizonY } = state;
-    const ridgeAt = (x) => {
-      const t = x / W;
-      return (
-        options.base -
-        options.amp *
-          (0.42 +
-            0.36 * Math.sin(t * TAU * options.cycles + options.phase) +
-            0.24 * Math.sin(t * TAU * options.cycles * 2.37 + options.phase * 1.7) +
-            0.12 * Math.sin(t * TAU * options.cycles * 4.9 + options.phase * 0.6))
-      );
-    };
-
-    const gradient = c.createLinearGradient(0, horizonY - options.amp * 1.4, 0, horizonY + 4);
-    gradient.addColorStop(0, options.top);
-    gradient.addColorStop(1, options.bottom);
-    c.fillStyle = gradient;
-    c.beginPath();
-    c.moveTo(-4, horizonY + 4);
-    for (let x = -4; x <= W + 8; x += 8) {
-      c.lineTo(x, Math.min(horizonY + 2, ridgeAt(x)));
-    }
-    c.lineTo(W + 8, horizonY + 4);
-    c.closePath();
-    c.fill();
-
-    c.save();
-    c.globalAlpha = 0.19;
-    c.strokeStyle = '#b9a2c7';
-    c.lineWidth = 1;
-    c.beginPath();
-    for (let x = -4; x <= W + 8; x += 8) {
-      const y = ridgeAt(x);
-      if (x === -4) c.moveTo(x, y);
-      else c.lineTo(x, y);
-    }
-    c.stroke();
-    c.restore();
-  }
-
-  function drawLake(c) {
-    const { W, H, horizonY } = state;
-    const rng = mulberry32(97531);
-    const rr = (min, max) => min + rng() * (max - min);
-
-    let gradient = c.createLinearGradient(0, horizonY, 0, H);
-    gradient.addColorStop(0, '#2a1d3e');
-    gradient.addColorStop(0.08, '#1e1835');
-    gradient.addColorStop(0.3, '#121229');
-    gradient.addColorStop(0.62, '#0a0c1b');
-    gradient.addColorStop(1, '#060712');
-    c.fillStyle = gradient;
-    c.fillRect(0, horizonY, W, H - horizonY);
-
-    for (let i = 0; i < 34; i += 1) {
-      const k = Math.pow(rng(), 1.9);
-      const y = horizonY + 8 + k * (H - horizonY) * 0.55;
-      const length = rr(18, 130) * (0.5 + k * 1.8);
-      const x = rng() * W;
-      const alpha = (0.028 + rng() * 0.055) * (1 - k * 0.6);
-      c.fillStyle = rng() < 0.65 ? `rgba(255, 204, 176, ${alpha})` : `rgba(155, 143, 220, ${alpha})`;
-      c.beginPath();
-      c.ellipse(x, y, length * 0.5, 0.7 + k * 1.3, 0, 0, TAU);
-      c.fill();
-    }
-
-    const mx = W * (state.isMobile ? 0.82 : 0.79);
-    const mr = clamp(Math.min(W, H) * (state.isMobile ? 0.1 : 0.086), 32, 78);
-    for (let i = 0; i < 16; i += 1) {
-      const k = i / 15;
-      const y = horizonY + 8 + Math.pow(k, 1.25) * (H - horizonY) * 0.64;
-      const length = mr * (1.7 - 0.95 * k) * (0.7 + rng() * 0.5);
-      const cx = mx + Math.sin(i * 2.1 + 1.4) * mr * 0.22 * (0.4 + k);
-      const alpha = 0.12 * (1 - k) * (0.6 + rng() * 0.6);
-      c.fillStyle = `rgba(255, 216, 181, ${alpha})`;
-      c.beginPath();
-      c.ellipse(cx, y, length, 0.9 + i * 0.17, 0, 0, TAU);
-      c.fill();
-    }
-  }
-
-  function drawPine(c, x, baseY, s) {
-    const dark = '#070913';
-    const mid = '#0a0c1a';
-    c.save();
-    c.strokeStyle = dark;
-    c.lineCap = 'round';
-    c.lineWidth = Math.max(1.8, s * 0.052);
-    c.beginPath();
-    c.moveTo(x, baseY);
-    c.bezierCurveTo(x + s * 0.1, baseY - s * 0.24, x - s * 0.12, baseY - s * 0.5, x + s * 0.02, baseY - s * 0.93);
-    c.stroke();
-
-    c.lineWidth = Math.max(1, s * 0.024);
-    c.beginPath();
-    c.moveTo(x + s * 0.05, baseY - s * 0.38);
-    c.quadraticCurveTo(x - s * 0.12, baseY - s * 0.39, x - s * 0.25, baseY - s * 0.36);
-    c.moveTo(x, baseY - s * 0.58);
-    c.quadraticCurveTo(x + s * 0.14, baseY - s * 0.58, x + s * 0.25, baseY - s * 0.53);
-    c.stroke();
-
-    const pads = [
-      [-0.15, 0.34, 0.37, 0.073],
-      [0.12, 0.5, 0.34, 0.07],
-      [-0.06, 0.65, 0.29, 0.064],
-      [0.1, 0.8, 0.23, 0.052],
-      [0, 0.935, 0.14, 0.042],
-    ];
-    for (let i = 0; i < pads.length; i += 1) {
-      const [dx, dy, rx, ry] = pads[i];
-      const cx = x + dx * s;
-      const cy = baseY - dy * s;
-      c.fillStyle = i % 2 ? mid : dark;
-      c.beginPath();
-      c.ellipse(cx, cy, rx * s, ry * s, 0, 0, TAU);
-      c.fill();
-      c.beginPath();
-      c.ellipse(cx + rx * s * 0.38, cy - ry * s * 0.55, rx * s * 0.62, ry * s * 0.8, 0, 0, TAU);
-      c.fill();
-      c.beginPath();
-      c.ellipse(cx - rx * s * 0.42, cy + ry * s * 0.22, rx * s * 0.55, ry * s * 0.62, 0, 0, TAU);
-      c.fill();
-    }
-    c.restore();
-  }
-
-  function drawBush(c, x, baseY, r) {
-    c.save();
-    c.fillStyle = '#070913';
-    c.beginPath();
-    c.ellipse(x, baseY, r, r * 0.56, 0, 0, TAU);
-    c.fill();
-    c.beginPath();
-    c.ellipse(x - r * 0.72, baseY - r * 0.12, r * 0.62, r * 0.46, -0.1, 0, TAU);
-    c.fill();
-    c.beginPath();
-    c.ellipse(x + r * 0.68, baseY - r * 0.16, r * 0.58, r * 0.42, 0.1, 0, TAU);
-    c.fill();
-    c.restore();
-  }
-
-  function drawLantern(c, x, y, r) {
-    const glow = c.createRadialGradient(x, y, 0, x, y, r * 4.8);
-    glow.addColorStop(0, 'rgba(255, 208, 134, 0.56)');
-    glow.addColorStop(0.26, 'rgba(255, 166, 92, 0.2)');
-    glow.addColorStop(1, 'rgba(255, 140, 80, 0)');
-    c.fillStyle = glow;
-    c.beginPath();
-    c.arc(x, y, r * 4.8, 0, TAU);
-    c.fill();
-
-    c.fillStyle = '#ffd698';
-    c.beginPath();
-    c.ellipse(x, y, r * 0.6, r * 0.8, 0, 0, TAU);
-    c.fill();
-    c.fillStyle = '#ffefc9';
-    c.beginPath();
-    c.ellipse(x - r * 0.15, y - r * 0.15, r * 0.22, r * 0.28, 0, 0, TAU);
-    c.fill();
-  }
-
-  function drawRoof(c, s, o) {
-    const yTip = -s * o.tipY;
-    const yRidge = -s * o.ridgeY;
-    const yInner = -s * o.innerY;
-    c.fillStyle = '#070913';
-    c.beginPath();
-    c.moveTo(-s * o.tip, yTip);
-    c.quadraticCurveTo(-s * o.tip * 0.46, -s * (o.tipY + 0.035), -s * o.ridge, yRidge);
-    c.lineTo(s * o.ridge, yRidge);
-    c.quadraticCurveTo(s * o.tip * 0.46, -s * (o.tipY + 0.035), s * o.tip, yTip);
-    c.quadraticCurveTo(s * o.inner + s * 0.04, yInner - s * 0.025, s * o.inner, yInner);
-    c.lineTo(-s * o.inner, yInner);
-    c.quadraticCurveTo(-s * o.inner - s * 0.04, yInner - s * 0.025, -s * o.tip, yTip);
-    c.closePath();
-    c.fill();
-
-    c.save();
-    c.strokeStyle = 'rgba(188, 163, 206, 0.17)';
-    c.lineWidth = Math.max(0.8, s * 0.012);
-    c.beginPath();
-    c.moveTo(-s * (o.ridge + 0.06), yRidge);
-    c.quadraticCurveTo(0, yRidge - s * 0.018, s * (o.ridge + 0.06), yRidge);
-    c.stroke();
-    c.restore();
-  }
-
-  function drawPavilion(c, x, baseY, s) {
-    c.save();
-    c.translate(x, baseY);
-
-    let glow = c.createRadialGradient(0, -s * 0.34, 0, 0, -s * 0.34, s * 1.05);
-    glow.addColorStop(0, 'rgba(255, 187, 110, 0.18)');
-    glow.addColorStop(0.35, 'rgba(255, 151, 100, 0.07)');
-    glow.addColorStop(1, 'rgba(255, 120, 80, 0)');
-    c.fillStyle = glow;
-    c.beginPath();
-    c.arc(0, -s * 0.34, s * 1.05, 0, TAU);
-    c.fill();
-
-    c.fillStyle = '#060812';
-    c.fillRect(-s * 0.76, -s * 0.03, s * 1.52, s * 0.06);
-    c.fillStyle = '#0a0c19';
-    c.fillRect(-s * 0.64, -s * 0.075, s * 1.28, s * 0.06);
-
-    let warm = c.createLinearGradient(0, -s * 0.52, 0, 0);
-    warm.addColorStop(0, 'rgba(255, 198, 118, 0.3)');
-    warm.addColorStop(1, 'rgba(255, 157, 94, 0.045)');
-    c.fillStyle = warm;
-    c.fillRect(-s * 0.4, -s * 0.46, s * 0.8, s * 0.42);
-
-    c.fillStyle = '#070913';
-    for (const dx of [-0.48, -0.21, 0.21, 0.48]) {
-      c.fillRect(dx * s - s * 0.018, -s * 0.5, s * 0.036, s * 0.45);
-    }
-
-    c.strokeStyle = '#070913';
-    c.lineWidth = s * 0.022;
-    c.lineCap = 'butt';
-    c.beginPath();
-    c.moveTo(-s * 0.49, -s * 0.2);
-    c.lineTo(s * 0.49, -s * 0.2);
-    c.moveTo(-s * 0.49, -s * 0.13);
-    c.lineTo(s * 0.49, -s * 0.13);
-    c.stroke();
-    c.lineWidth = s * 0.015;
-    for (const dx of [-0.39, -0.3, -0.12, -0.03, 0.03, 0.12, 0.3, 0.39]) {
-      c.beginPath();
-      c.moveTo(dx * s, -s * 0.2);
-      c.lineTo(dx * s, -s * 0.075);
-      c.stroke();
-    }
-
-    drawRoof(c, s, { tip: 0.95, tipY: 0.47, ridge: 0.26, ridgeY: 0.67, inner: 0.53, innerY: 0.48 });
-
-    c.fillStyle = '#080a15';
-    c.fillRect(-s * 0.22, -s * 0.82, s * 0.44, s * 0.16);
-    c.fillStyle = 'rgba(255, 194, 118, 0.36)';
-    c.fillRect(-s * 0.07, -s * 0.795, s * 0.14, s * 0.105);
-    c.strokeStyle = '#080a15';
-    c.lineWidth = s * 0.015;
-    c.beginPath();
-    c.moveTo(0, -s * 0.795);
-    c.lineTo(0, -s * 0.69);
-    c.moveTo(-s * 0.07, -s * 0.7425);
-    c.lineTo(s * 0.07, -s * 0.7425);
-    c.stroke();
-
-    drawRoof(c, s, { tip: 0.72, tipY: 0.84, ridge: 0.17, ridgeY: 1.03, inner: 0.29, innerY: 0.86 });
-
-    c.fillStyle = '#070913';
-    c.beginPath();
-    c.ellipse(0, -s * 1.045, s * 0.045, s * 0.06, 0, 0, TAU);
-    c.fill();
-    c.fillRect(-s * 0.012, -s * 1.15, s * 0.024, s * 0.11);
-    c.beginPath();
-    c.arc(0, -s * 1.16, s * 0.022, 0, TAU);
-    c.fill();
-
-    c.strokeStyle = 'rgba(7, 9, 19, 0.92)';
-    c.lineWidth = s * 0.012;
-    c.beginPath();
-    c.moveTo(-s * 0.34, -s * 0.46);
-    c.lineTo(-s * 0.34, -s * 0.39);
-    c.moveTo(s * 0.34, -s * 0.46);
-    c.lineTo(s * 0.34, -s * 0.39);
-    c.stroke();
-    drawLantern(c, -s * 0.34, -s * 0.32, s * 0.085);
-    drawLantern(c, s * 0.34, -s * 0.32, s * 0.085);
-    c.restore();
-  }
-
-  function drawGardenBank(c) {
-    const { W, H, horizonY } = state;
-    const startX = W * 0.66;
-    const shoreX = W * 0.7;
-
-    c.beginPath();
-    c.moveTo(startX, H + 12);
-    c.quadraticCurveTo(W * 0.675, H * 0.92, shoreX, midBankTop(shoreX));
-    for (let x = shoreX; x <= W + 4; x += 8) {
-      c.lineTo(x, midBankTop(x));
-    }
-    c.lineTo(W, H + 12);
-    c.closePath();
-
-    const bankGradient = c.createLinearGradient(0, horizonY - H * 0.05, 0, H);
-    bankGradient.addColorStop(0, '#111125');
-    bankGradient.addColorStop(0.35, '#0b0c1c');
-    bankGradient.addColorStop(1, '#05060f');
-    c.fillStyle = bankGradient;
-    c.fill();
-
-    c.save();
-    c.strokeStyle = 'rgba(186, 152, 205, 0.13)';
-    c.lineWidth = 1.1;
-    c.beginPath();
-    c.moveTo(shoreX, midBankTop(shoreX));
-    for (let x = shoreX; x <= W + 4; x += 8) c.lineTo(x, midBankTop(x));
-    c.stroke();
-    c.restore();
-
-    const ph = clamp(Math.min(W, H) * 0.155, 68, state.isMobile ? 92 : 148);
-    const px = W * 0.815;
-    const baseY = midBankTop(px) + 2;
-
-    const leftTreeX = px - ph * 1.13;
-    drawPine(c, leftTreeX, midBankTop(leftTreeX) + 4, ph * 1.3);
-    const rightTreeX = px + ph * 1.15;
-    if (rightTreeX < W - 8) {
-      drawPine(c, rightTreeX, midBankTop(rightTreeX) + 4, ph * 0.85);
-    }
-    const bushX = px - ph * 1.78;
-    if (bushX > shoreX) drawBush(c, bushX, midBankTop(bushX) + 4, ph * 0.38);
-    drawPavilion(c, px, baseY, ph);
-  }
-
-  function drawSky() {
-    const c = c2d.sky;
-    const { W, H, horizonY } = state;
-    c.clearRect(0, 0, W, H);
-
-    const sky = c.createLinearGradient(0, 0, 0, H);
-    sky.addColorStop(0, '#04050d');
-    sky.addColorStop(0.32, '#090a1b');
-    sky.addColorStop(0.58, '#15112b');
-    sky.addColorStop(0.79, '#291a37');
-    sky.addColorStop(0.83, '#1d1730');
-    sky.addColorStop(1, '#070811');
-    c.fillStyle = sky;
-    c.fillRect(0, 0, W, H);
-
-    let wash = c.createRadialGradient(W * 0.72, horizonY, 0, W * 0.72, horizonY, W * 0.5);
-    wash.addColorStop(0, 'rgba(255, 136, 128, 0.09)');
-    wash.addColorStop(0.42, 'rgba(177, 101, 179, 0.05)');
-    wash.addColorStop(1, 'rgba(20, 16, 42, 0)');
-    c.fillStyle = wash;
-    c.fillRect(0, 0, W, H);
-
-    wash = c.createRadialGradient(W * 0.2, H * 0.08, 0, W * 0.2, H * 0.08, W * 0.45);
-    wash.addColorStop(0, 'rgba(91, 102, 207, 0.1)');
-    wash.addColorStop(1, 'rgba(20, 16, 42, 0)');
-    c.fillStyle = wash;
-    c.fillRect(0, 0, W, H);
-
-    drawStars(c);
-    drawMoon(c);
-    drawRidge(c, { base: horizonY + H * 0.004, amp: H * 0.042, cycles: 1.15, phase: 1.2, top: '#2a1c3e', bottom: '#21172f' });
-    drawRidge(c, { base: horizonY + H * 0.006, amp: H * 0.03, cycles: 2.3, phase: 4.1, top: '#19142b', bottom: '#141122' });
-
-    let mist = c.createRadialGradient(W * 0.5, horizonY, 0, W * 0.5, horizonY, W * 0.55);
-    mist.addColorStop(0, 'rgba(255, 153, 145, 0.09)');
-    mist.addColorStop(0.55, 'rgba(218, 129, 166, 0.035)');
-    mist.addColorStop(1, 'rgba(20, 16, 42, 0)');
-    c.fillStyle = mist;
-    c.fillRect(0, horizonY - H * 0.12, W, H * 0.16);
-
-    drawLake(c);
-    drawGardenBank(c);
-
-    const floorMist = c.createLinearGradient(0, horizonY - H * 0.045, 0, horizonY + H * 0.06);
-    floorMist.addColorStop(0, 'rgba(255, 172, 150, 0)');
-    floorMist.addColorStop(0.55, 'rgba(255, 172, 150, 0.045)');
-    floorMist.addColorStop(1, 'rgba(255, 184, 150, 0)');
-    c.fillStyle = floorMist;
-    c.fillRect(0, horizonY - H * 0.045, W, H * 0.105);
-  }
-
-  /* ————————————————————————————————————————————————
-     Foreground: banks, reeds, moonlit wildflowers
-     ———————————————————————————————————————————————— */
-
-  function drawPanicle(c, tx, ty, rng, h) {
-    const count = 7;
-    for (let i = 0; i < count; i += 1) {
-      const angle = -Math.PI / 2 + (i / (count - 1) - 0.5) * 1.05 + (rng() - 0.5) * 0.16;
-      const length = h * (0.055 + rng() * 0.06);
-      const ex = tx + Math.cos(angle) * length;
-      const ey = ty + Math.sin(angle) * length;
-      const mx = tx + Math.cos(angle) * length * 0.45 + (rng() - 0.5) * 5;
-      const my = ty + Math.sin(angle) * length * 0.45;
-      c.strokeStyle = 'rgba(17, 18, 36, 0.94)';
-      c.lineWidth = 1.1;
-      c.beginPath();
-      c.moveTo(tx, ty);
-      c.quadraticCurveTo(mx, my, ex, ey);
-      c.stroke();
-      c.fillStyle = 'rgba(23, 24, 45, 0.88)';
-      c.beginPath();
-      c.ellipse(ex, ey, 2.2, 3.8, angle + Math.PI / 2, 0, TAU);
-      c.fill();
-    }
-  }
-
-  function drawCosmos(c, x, y, r, variant, rotation) {
-    const palettes = [
-      ['rgba(236, 192, 207, 0.72)', 'rgba(255, 211, 171, 0.88)'],
-      ['rgba(246, 220, 200, 0.66)', 'rgba(255, 216, 155, 0.88)'],
-      ['rgba(196, 180, 255, 0.62)', 'rgba(255, 225, 171, 0.82)'],
-    ];
-    const [petal, center] = palettes[variant % palettes.length];
-    c.save();
-    c.translate(x, y);
-    c.rotate(rotation);
-    c.fillStyle = petal;
-    for (let i = 0; i < 7; i += 1) {
-      c.save();
-      c.rotate((i * TAU) / 7);
-      c.beginPath();
-      c.ellipse(r * 1.02, 0, r * 0.83, r * 0.34, 0, 0, TAU);
-      c.fill();
-      c.restore();
-    }
-    c.fillStyle = center;
-    c.beginPath();
-    c.arc(0, 0, r * 0.27, 0, TAU);
-    c.fill();
-    c.restore();
-  }
-
-  function drawReedCluster(c, seed, options) {
-    const { isMobile } = state;
-    const rng = mulberry32(seed);
-    const rr = (min, max) => min + rng() * (max - min);
-    const stems = [];
-    for (let i = 0; i < options.count; i += 1) {
-      const x = rr(options.xMin, options.xMax);
-      const base = options.baseY(x) + rr(-4, 8);
-      const height = rr(options.hMin, options.hMax);
-      stems.push({
-        x,
-        base,
-        height,
-        bend: rr(-0.35, 0.35) * height,
-        flower: i % options.flowerEvery === 0,
-        variant: (i / options.flowerEvery) | 0,
-        rotation: rr(0, TAU),
-      });
-    }
-    stems.sort((a, b) => a.height - b.height);
-
-    for (const stem of stems) {
-      const { x, base, height, bend } = stem;
-      const tx = x + bend * 0.55;
-      const tipY = base - height;
-      const cpx = x + bend * 0.18;
-      const cpy = base - height * 0.56;
-      c.strokeStyle = ['rgba(9, 11, 21, 0.96)', 'rgba(14, 16, 31, 0.95)', 'rgba(6, 8, 16, 0.98)'][(rng() * 3) | 0];
-      c.lineWidth = rr(0.9, 1.8) * (isMobile ? 0.82 : 1);
-      c.beginPath();
-      c.moveTo(x, base);
-      c.quadraticCurveTo(cpx, cpy, tx, tipY);
-      c.stroke();
-
-      const leafCount = height > options.hMin * 1.15 ? 2 : 1;
-      for (let l = 0; l < leafCount; l += 1) {
-        const t = rr(0.25, 0.72);
-        const omt = 1 - t;
-        const qx = omt * omt * x + 2 * omt * t * cpx + t * t * tx;
-        const qy = omt * omt * base + 2 * omt * t * cpy + t * t * tipY;
-        const dir = rng() < 0.5 ? -1 : 1;
-        const len = height * rr(0.12, 0.24);
-        c.fillStyle = 'rgba(8, 10, 19, 0.96)';
-        c.beginPath();
-        c.moveTo(qx, qy);
-        c.quadraticCurveTo(qx + dir * len * 0.5, qy - len * 0.6, qx + dir * len, qy - len * 1.35);
-        c.quadraticCurveTo(qx + dir * len * 0.3, qy - len * 0.25, qx, qy);
-        c.closePath();
-        c.fill();
-      }
-
-      if (stem.flower) {
-        const radius = clamp(height * 0.045, 4.2, 7.6) * (isMobile ? 0.88 : 1);
-        drawCosmos(c, tx, tipY, radius, stem.variant, stem.rotation);
-      } else {
-        drawPanicle(c, tx, tipY, rng, height);
-      }
-    }
-  }
-
-  function drawForeground() {
-    const c = c2d.fg;
-    const { W, H, isMobile } = state;
-    c.clearRect(0, 0, W, H);
-
-    let bank = c.createLinearGradient(0, H * 0.86, 0, H);
-    bank.addColorStop(0, '#0d1020');
-    bank.addColorStop(0.35, '#080a16');
-    bank.addColorStop(1, '#04050b');
-    c.fillStyle = bank;
-
-    c.beginPath();
-    c.moveTo(0, H + 10);
-    for (let x = 0; x <= W * 0.25 + 2; x += 8) c.lineTo(x, leftBankTop(x));
-    c.lineTo(W * 0.25 + 2, H + 10);
-    c.closePath();
-    c.fill();
-
-    c.beginPath();
-    c.moveTo(W, H + 10);
-    for (let x = W; x >= W * 0.77 - 2; x -= 8) c.lineTo(x, rightBankTop(x));
-    c.lineTo(W * 0.77 - 2, H + 10);
-    c.closePath();
-    c.fill();
-
-    c.save();
-    c.strokeStyle = 'rgba(190, 160, 200, 0.085)';
-    c.lineWidth = 1;
-    c.beginPath();
-    for (let x = 0; x <= W * 0.25 + 2; x += 8) {
-      const y = leftBankTop(x);
-      if (x === 0) c.moveTo(x, y);
-      else c.lineTo(x, y);
-    }
-    c.stroke();
-    c.beginPath();
-    for (let x = W; x >= W * 0.77 - 2; x -= 8) {
-      const y = rightBankTop(x);
-      if (x === W) c.moveTo(x, y);
-      else c.lineTo(x, y);
-    }
-    c.stroke();
-    c.restore();
-
-    const leftBase = leftBankTop;
-    drawReedCluster(c, 70193, {
-      xMin: -W * 0.015,
-      xMax: W * 0.185,
-      baseY: (x) => leftBase(clamp(x, 0, W * 0.25)) + H * 0.014,
-      count: isMobile ? 12 : 24,
-      hMin: H * 0.13,
-      hMax: H * 0.34,
-      flowerEvery: 5,
-    });
-
-    drawReedCluster(c, 44812, {
-      xMin: W * 0.82,
-      xMax: W * 1.015,
-      baseY: (x) => rightBankTop(x) + H * 0.008,
-      count: isMobile ? 5 : 9,
-      hMin: H * 0.075,
-      hMax: H * 0.2,
-      flowerEvery: 4,
-    });
-  }
-
-  function paintBaseSky() {
-    const c = c2d.fw;
-    const { W, H } = state;
-    c.save();
-    c.globalCompositeOperation = 'source-over';
-    c.globalAlpha = 1;
-    c.clearRect(0, 0, W, H);
-    c.drawImage(canvas.sky, 0, 0, W, H);
-    c.restore();
-  }
-
-  /* ————————————————————————————————————————————————
      Firework particles
      ———————————————————————————————————————————————— */
 
   const glowSprites = new Map();
+
+  function clearFireworks() {
+    const c = c2d.fw;
+    c.save();
+    c.globalCompositeOperation = 'source-over';
+    c.globalAlpha = 1;
+    c.clearRect(0, 0, state.W, state.H);
+    c.restore();
+  }
+
   function getGlowSprite(color) {
     let sprite = glowSprites.get(color.hex);
     if (sprite) return sprite;
@@ -3211,7 +2538,7 @@
       state.idleTime += dt;
       if (state.idleTime > 1.5) {
         if (!state.canvasEmpty) {
-          paintBaseSky();
+          clearFireworks();
           state.canvasEmpty = true;
         }
         return;
@@ -3225,10 +2552,6 @@
     c.globalAlpha = 1;
     c.fillStyle = `rgba(0, 0, 0, ${fade})`;
     c.fillRect(0, 0, W, H);
-
-    c.globalCompositeOperation = 'destination-over';
-    c.globalAlpha = 1;
-    c.drawImage(canvas.sky, 0, 0, W, H);
 
     c.globalCompositeOperation = 'lighter';
     c.lineCap = 'round';
@@ -3341,17 +2664,11 @@
     state.H = Math.max(360, window.innerHeight);
     state.horizonY = Math.round(state.H * 0.8);
     state.isMobile = state.W <= 840;
-    state.dprSky = Math.min(window.devicePixelRatio || 1, 2);
     state.dprFw = Math.min(window.devicePixelRatio || 1, state.isMobile ? 1.35 : 1.65);
     state.detail = (state.isMobile ? 0.56 : 1) * (state.reducedMotion ? 0.58 : 1);
 
-    setupCanvas(canvas.sky, c2d.sky, state.dprSky);
-    setupCanvas(canvas.fg, c2d.fg, state.dprSky);
     setupCanvas(canvas.fw, c2d.fw, state.dprFw);
-
-    drawSky();
-    drawForeground();
-    paintBaseSky();
+    clearFireworks();
 
     particles.length = 0;
     rockets.length = 0;
@@ -3427,7 +2744,7 @@
     rockets.length = 0;
     flashes.length = 0;
     opening.length = 0;
-    paintBaseSky();
+    clearFireworks();
     state.canvasEmpty = true;
     state.idleTime = 0;
     if (state.auto) state.autoTimer = Math.max(state.autoTimer, 0.9);
