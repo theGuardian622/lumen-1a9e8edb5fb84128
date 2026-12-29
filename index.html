@@ -437,6 +437,14 @@
   --h-ease:cubic-bezier(.22,.8,.22,1);
 }
 
+/* The opening page keeps the original photo; a slightly deeper dusk veil
+   lets the opening-screen fireworks read clearly against the pastel castle. */
+.bg-veil{
+  background:
+    linear-gradient(180deg, rgba(22,9,42,.56) 0%, rgba(31,12,52,.31) 28%, rgba(31,12,52,.08) 53%, rgba(18,9,28,.25) 100%),
+    radial-gradient(72% 58% at 50% 50%, rgba(14,7,32,.14) 0%, transparent 72%);
+}
+
 .night-layer{
   position:absolute;
   inset:0;
@@ -1133,41 +1141,1049 @@
   });
 })();
 </script>
-<script src="assets/fireworks-js.min.js"></script>
 <script>
-
-(function () {
+/*
+ * Opening-screen fireworks for the envelope page.
+ * A small self-contained renderer that reuses the night-garden petal shapes,
+ * drawn over the original castle photo. It is decorative only: no pointer or
+ * keyboard handlers are attached here.
+ */
+(() => {
   'use strict';
-  if (!window.Fireworks) return;
-  try {
-    var FW = window.Fireworks.Fireworks || window.Fireworks.default || window.Fireworks;
-    var fireworks = new FW(document.getElementById('fireworks'), {
-      hue: { min: 0, max: 360 },
-      palette: [45, 335, 205, 270, 300],
-      rocketsPoint: { min: 18, max: 82 },
-      opacity: 0.27,
-      acceleration: 1.04,
-      friction: 0.97,
-      gravity: 1.0,
-      particles: 150,
-      explosion: 4,
-      mouse: { click: false, move: false, max: 1 },
-      boundaries: { x: 22, y: 60, width: 0, height: 0 },
-      sound: { enabled: false },
-      delay: { min: 45, max: 105 },
-      brightness: { min: 60, max: 93 },
-      decay: { min: 0.010, max: 0.024 },
-      flickering: 78,
-      intensity: 32,
-      traceLength: 5,
-      traceSpeed: 8,
-      lineWidth: { explosion: { min: 0.6, max: 1.25 }, trace: { min: 0.7, max: 1.2 } },
-      lineStyle: 'round',
-      autoresize: true
+
+  const TAU = Math.PI * 2;
+  const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
+  const rnd = (min, max) => min + Math.random() * (max - min);
+  const pick = (array) => array[(Math.random() * array.length) | 0];
+
+  const stage = document.getElementById('stage');
+  const container = document.getElementById('fireworks');
+  if (!stage || !container) return;
+
+  const canvas = document.createElement('canvas');
+  canvas.setAttribute('aria-hidden', 'true');
+  container.appendChild(canvas);
+  const ctx = canvas.getContext('2d');
+  const motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+  function hexToRgb(hex) {
+    const value = parseInt(hex.slice(1), 16);
+    return { r: (value >> 16) & 255, g: (value >> 8) & 255, b: value & 255 };
+  }
+
+  const PALETTE_RAW = {
+    rose: { colors: ['#f51d74', '#ff5a9f', '#ffb4d2', '#fff1cd'] },
+    berry: { colors: ['#c91878', '#f33c97', '#ff9dcb', '#fff2d8'] },
+    amber: { colors: ['#f27c12', '#ffb33d', '#ffe083', '#fff8d9'] },
+    gold: { colors: ['#ef8a1d', '#ffc351', '#ffeaa0', '#fffbe9'] },
+    iris: { colors: ['#394dff', '#7b68ff', '#6fd8ff', '#fff5d4'] },
+    lilac: { colors: ['#6847ed', '#9a60ff', '#ff7ecb', '#fff2da'] },
+    jade: { colors: ['#0b9d8e', '#27d9b6', '#91efff', '#fff6d9'] },
+    ember: { colors: ['#ef3f31', '#ff7d3f', '#ffc36e', '#fff3cf'] },
+  };
+  const PALETTES = {};
+  for (const [key, definition] of Object.entries(PALETTE_RAW)) {
+    PALETTES[key] = definition.colors.map((hex) => {
+      const channel = hexToRgb(hex);
+      return {
+        hex,
+        css: `rgb(${channel.r}, ${channel.g}, ${channel.b})`,
+        r: channel.r,
+        g: channel.g,
+        b: channel.b,
+      };
     });
-    window.__fireworks = fireworks;
-    fireworks.start();
-  } catch (e) {}
+  }
+
+  const SHOTS_DESKTOP = [
+    { type: 'chrysanthemum', palette: 'amber', x: 0.16, y: 0.27, scale: 0.98 },
+    { type: 'peony', palette: 'rose', x: 0.84, y: 0.31, scale: 1.02 },
+    { type: 'lily', palette: 'iris', x: 0.69, y: 0.16, scale: 0.84 },
+    { type: 'peony', palette: 'lilac', x: 0.29, y: 0.13, scale: 0.84 },
+    { type: 'willow', palette: 'gold', x: 0.86, y: 0.4, scale: 0.95 },
+    { type: 'chrysanthemum', palette: 'berry', x: 0.22, y: 0.39, scale: 0.9 },
+    { type: 'lily', palette: 'jade', x: 0.51, y: 0.2, scale: 0.78 },
+  ];
+  const SHOTS_MOBILE = [
+    { type: 'chrysanthemum', palette: 'amber', x: 0.27, y: 0.2, scale: 0.94 },
+    { type: 'peony', palette: 'rose', x: 0.74, y: 0.25, scale: 0.94 },
+    { type: 'lily', palette: 'iris', x: 0.5, y: 0.13, scale: 0.82 },
+    { type: 'peony', palette: 'lilac', x: 0.22, y: 0.29, scale: 0.82 },
+    { type: 'willow', palette: 'gold', x: 0.79, y: 0.34, scale: 0.88 },
+    { type: 'chrysanthemum', palette: 'berry', x: 0.48, y: 0.28, scale: 0.84 },
+  ];
+  const SHOTS_LANDSCAPE = [
+    { type: 'chrysanthemum', palette: 'amber', x: 0.12, y: 0.33, scale: 0.9 },
+    { type: 'peony', palette: 'rose', x: 0.88, y: 0.33, scale: 0.92 },
+    { type: 'lily', palette: 'iris', x: 0.16, y: 0.28, scale: 0.78 },
+    { type: 'peony', palette: 'lilac', x: 0.84, y: 0.29, scale: 0.82 },
+    { type: 'willow', palette: 'gold', x: 0.9, y: 0.38, scale: 0.86 },
+    { type: 'chrysanthemum', palette: 'berry', x: 0.1, y: 0.36, scale: 0.82 },
+  ];
+
+  const state = {
+    W: 1,
+    H: 1,
+    stageW: 1,
+    stageH: 1,
+    dpr: 1,
+    isMobile: false,
+    shortLandscape: false,
+    reducedMotion: motionQuery.matches,
+    revealed: stage.classList.contains('is-revealed'),
+    active: false,
+    detail: 1.15,
+    time: 0,
+    lastFrame: 0,
+    idleTime: 0,
+    nextLaunchAt: 0.35,
+    shotIndex: 0,
+  };
+
+  const particles = [];
+  const rockets = [];
+  const flashes = [];
+  let rafId = 0;
+  let resizeRaf = 0;
+
+  function maxParticles() {
+    return state.isMobile ? 1700 : 3200;
+  }
+
+  function baseRadius(scale) {
+    const base = clamp(Math.min(state.W * 0.82, state.stageH * 0.82) * 0.23, 76, 180);
+    return base * (scale || 1);
+  }
+
+  function getShots() {
+    if (state.shortLandscape) return SHOTS_LANDSCAPE;
+    return state.isMobile ? SHOTS_MOBILE : SHOTS_DESKTOP;
+  }
+
+  function speedFor(reach, drag, riseTime) {
+    return (reach * drag) / (1 - Math.exp(-drag * riseTime));
+  }
+
+  /* ————— glow sprites & particles ————— */
+
+  const glowCache = new Map();
+  function getGlowSprite(color) {
+    let sprite = glowCache.get(color.hex);
+    if (sprite) return sprite;
+    sprite = document.createElement('canvas');
+    sprite.width = 64;
+    sprite.height = 64;
+    const g = sprite.getContext('2d');
+    const gradient = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+    gradient.addColorStop(0, `rgba(255, 252, 238, 0.95)`);
+    gradient.addColorStop(0.2, `rgba(${color.r}, ${color.g}, ${color.b}, 0.72)`);
+    gradient.addColorStop(0.58, `rgba(${color.r}, ${color.g}, ${color.b}, 0.17)`);
+    gradient.addColorStop(1, `rgba(${color.r}, ${color.g}, ${color.b}, 0)`);
+    g.fillStyle = gradient;
+    g.fillRect(0, 0, 64, 64);
+    glowCache.set(color.hex, sprite);
+    return sprite;
+  }
+
+  function drawGlow(c, x, y, radius, color, alpha) {
+    c.globalAlpha = alpha;
+    c.drawImage(getGlowSprite(color), x - radius, y - radius, radius * 2, radius * 2);
+  }
+
+  class Spark {
+    constructor(x, y, vx, vy, options) {
+      this.x = x;
+      this.y = y;
+      this.px = x;
+      this.py = y;
+      this.vx = vx;
+      this.vy = vy;
+      this.drag = options.drag;
+      this.gravity = options.gravity;
+      this.curl = options.curl || 0;
+      this.life = options.life;
+      this.maxLife = options.life;
+      this.delay = Math.max(0, options.delay || 0);
+      this.width = options.width;
+      this.color = options.color;
+      this.alpha = options.alpha === undefined ? 0.88 : options.alpha;
+      this.fade = options.fade === undefined ? 1.2 : options.fade;
+      this.twinkle = options.twinkle || 0;
+      this.phase = Math.random() * TAU;
+      this.glow = !!options.glow;
+      this.glowSize = options.glowSize || 0;
+    }
+
+    update(dt) {
+      if (this.delay > 0) {
+        this.delay -= dt;
+        return;
+      }
+      if (this.curl) {
+        const c = this.curl * dt;
+        const vx = this.vx;
+        const vy = this.vy;
+        this.vx += -vy * c;
+        this.vy += vx * c;
+      }
+      this.vy += this.gravity * dt;
+      const damping = Math.exp(-this.drag * dt);
+      this.vx *= damping;
+      this.vy *= damping;
+      this.px = this.x;
+      this.py = this.y;
+      this.x += this.vx * dt;
+      this.y += this.vy * dt;
+      this.life -= dt;
+    }
+  }
+
+  function addSpark(x, y, vx, vy, options) {
+    if (particles.length >= maxParticles()) return;
+    particles.push(new Spark(x, y, vx, vy, options));
+  }
+
+  function addPetalLayer(x, y, R, palette, config) {
+    const colors = config.cols.map((index) => palette[index]);
+    const count = Math.max(3, Math.round(config.count * state.detail));
+    const petals = config.petals;
+    const taper = config.taper === undefined ? 0.5 : config.taper;
+    const taperPow = config.taperPow === undefined ? 1.3 : config.taperPow;
+    const rotation = config.rotation || 0;
+    const drag = config.drag;
+    const gravity = config.gravity;
+    const life = config.life;
+    const baseSpeed = speedFor(R * config.length, drag, config.riseTime || 0.82);
+    const speedJitter = config.speedJitter === undefined ? 0.08 : config.speedJitter;
+    const angleJitter = config.angleJitter === undefined ? 0.028 : config.angleJitter;
+    const widthBase = (config.width || 1.25) * (state.isMobile ? 0.86 : 1.08);
+    const twinkleChance = config.twinkleChance === undefined ? 0.08 : config.twinkleChance;
+    const curlSign = config.curl || 0;
+    const curlVary = !!config.curlVary;
+    const roundTip = !!config.roundTip;
+    const alpha = config.alpha === undefined ? 0.97 : config.alpha;
+    const layerDelay = Math.max(0, config.delay || 0);
+
+    for (let p = 0; p < petals; p += 1) {
+      const center = rotation + (p * TAU) / petals + rnd(-angleJitter, angleJitter);
+      const petalCurl = curlVary
+        ? curlSign * (Math.random() < 0.5 ? -1 : 1) * rnd(0.72, 1.12)
+        : curlSign * rnd(0.78, 1.18);
+      for (let j = 0; j < count; j += 1) {
+        const u = clamp(((j + 0.5) / count) * 2 - 1 + rnd(-0.07, 0.07), -1, 1);
+        const au = Math.abs(u);
+        const profile = roundTip
+          ? 1 - taper * (1 - Math.sqrt(Math.max(0, 1 - u * u)))
+          : 1 - taper * Math.pow(au, taperPow);
+        const angle = center + u * config.spread + rnd(-0.003, 0.003);
+        const speed = baseSpeed * profile * (1 + rnd(-speedJitter, speedJitter));
+        const colorIndex = clamp(
+          Math.floor((0.17 + au * 0.66 + rnd(-0.14, 0.14)) * colors.length),
+          0,
+          colors.length - 1
+        );
+        const lifespan = life * (0.86 + 0.2 * profile + rnd(-0.07, 0.07));
+        const width = widthBase * (0.78 + 0.38 * profile + rnd(-0.08, 0.12));
+        const twinkle = Math.random() < twinkleChance * 0.6 ? rnd(9, 15) : 0;
+        const offset = rnd(0, 2.4);
+        addSpark(
+          x + Math.cos(center) * offset,
+          y + Math.sin(center) * offset,
+          Math.cos(angle) * speed,
+          Math.sin(angle) * speed,
+          {
+            drag,
+            gravity,
+            curl: petalCurl,
+            life: lifespan,
+            delay: layerDelay > 0 ? layerDelay + rnd(0, 0.035) : 0,
+            width,
+            color: colors[colorIndex],
+            alpha,
+            fade: 1.2,
+            twinkle,
+          }
+        );
+      }
+    }
+  }
+
+  function addGlitter(x, y, R, palette, config) {
+    const count = Math.max(3, Math.round(config.count * state.detail * 0.7));
+    const colors = config.cols.map((index) => palette[index]);
+    const drag = config.drag;
+    const riseTime = config.riseTime || 0.72;
+    for (let i = 0; i < count; i += 1) {
+      const angle = rnd(0, TAU);
+      const reach = R * rnd(config.speedMin, config.speedMax);
+      const speed = speedFor(reach, drag, riseTime) * rnd(0.92, 1.08);
+      const twinkle = Math.random() < 0.86 ? rnd(7, 16) : 0;
+      const glow = Math.random() < 0.025;
+      addSpark(x, y, Math.cos(angle) * speed, Math.sin(angle) * speed, {
+        drag,
+        gravity: config.gravity,
+        curl: rnd(-0.025, 0.025),
+        life: rnd(config.lifeMin, config.lifeMax),
+        delay: config.delay ? config.delay + rnd(0, 0.08) : 0,
+        width: rnd(0.8, 1.55) * (config.width || 1.15) * (state.isMobile ? 0.86 : 1.05),
+        color: colors[(Math.random() * colors.length) | 0],
+        alpha: rnd(0.86, 1),
+        fade: 1.05,
+        twinkle,
+        glow,
+        glowSize: glow ? rnd(8, 14) : 0,
+      });
+    }
+  }
+
+  function addCoreFlare(x, y, R, palette, config) {
+    const { count = 24, rays = 9, rayLen = 0.34, gravity = 42, delay = 0 } = config || {};
+    addPetalLayer(x, y, R, palette, {
+      petals: rays,
+      spread: 0.13,
+      length: rayLen,
+      count: 5,
+      cols: [2, 3],
+      drag: 2.9,
+      gravity,
+      life: 1.85,
+      curl: rnd(-0.06, 0.06),
+      rotation: rnd(0, TAU),
+      taper: 0.25,
+      width: 1.35,
+      twinkleChance: 0.35,
+      alpha: 0.98,
+      delay,
+    });
+
+    const coreCount = Math.max(5, Math.round(count * state.detail));
+    for (let i = 0; i < coreCount; i += 1) {
+      const angle = rnd(0, TAU);
+      const reach = R * rnd(0.015, 0.22);
+      const drag = 3.2;
+      const speed = speedFor(reach, drag, 0.65) * rnd(0.9, 1.1);
+      const useAccent = Math.random() < 0.55;
+      addSpark(x, y, Math.cos(angle) * speed, Math.sin(angle) * speed, {
+        drag,
+        gravity,
+        curl: rnd(-0.04, 0.04),
+        life: rnd(0.95, 1.75),
+        delay: delay ? delay + rnd(0, 0.035) : 0,
+        width: rnd(1.3, 2.3),
+        color: palette[useAccent ? 3 : 2],
+        alpha: 0.98,
+        fade: 1.12,
+        twinkle: Math.random() < 0.45 ? rnd(8, 15) : 0,
+        glow: i % 3 === 0,
+        glowSize: i % 3 === 0 ? rnd(10, 17) : 0,
+      });
+    }
+  }
+
+  function addStamens(x, y, R, palette, options) {
+    const rotation = options.rotation;
+    const count = options.count || 6;
+    const delay = options.delay || 0;
+    addPetalLayer(x, y, R, palette, {
+      petals: count,
+      spread: 0.032,
+      length: 0.38,
+      count: 7,
+      cols: [3, 2],
+      drag: 2.9,
+      gravity: 38,
+      life: 2.1,
+      curl: 0.03,
+      rotation,
+      taper: 0.12,
+      width: 1.05,
+      twinkleChance: 0.2,
+      angleJitter: 0.018,
+      delay,
+    });
+
+    const tipDrag = 2.05;
+    const perRay = Math.max(2, Math.round(2 * Math.max(0.8, state.detail + 0.2)));
+    for (let i = 0; i < count; i += 1) {
+      const angle = rotation + (i * TAU) / count + rnd(-0.022, 0.022);
+      for (let j = 0; j < perRay; j += 1) {
+        const a = angle + rnd(-0.022, 0.022);
+        const speed = speedFor(R * rnd(0.58, 0.69), tipDrag, 0.82) * rnd(0.94, 1.05);
+        addSpark(x, y, Math.cos(a) * speed, Math.sin(a) * speed, {
+          drag: tipDrag,
+          gravity: 48,
+          curl: rnd(-0.022, 0.022),
+          life: rnd(2.55, 3.05),
+          delay: delay ? delay + rnd(0, 0.05) : 0,
+          width: rnd(1.55, 2.2) * (state.isMobile ? 0.86 : 1.05),
+          color: palette[3],
+          alpha: 0.98,
+          fade: 1.1,
+          twinkle: j === 0 ? rnd(5, 9) : 0,
+          glow: j === 0,
+          glowSize: rnd(11, 17),
+        });
+      }
+    }
+  }
+
+  /* ————— four flower builders (same shapes as the night-garden engine) ————— */
+
+  const BUILDERS = {
+    peony(x, y, R, palette) {
+      const rotation = rnd(0, TAU);
+      addPetalLayer(x, y, R, palette, {
+        petals: 8,
+        spread: 0.355,
+        length: 0.98,
+        count: 22,
+        cols: [0, 1],
+        drag: 2.08,
+        gravity: 58,
+        life: 2.9,
+        curl: 0.035,
+        rotation,
+        taper: 0.66,
+        taperPow: 1.75,
+        width: 1.42,
+        twinkleChance: 0.08,
+        speedJitter: 0.07,
+        roundTip: true,
+      });
+      addPetalLayer(x, y, R, palette, {
+        petals: 7,
+        spread: 0.34,
+        length: 0.76,
+        count: 18,
+        cols: [1, 2],
+        drag: 2.22,
+        gravity: 55,
+        life: 2.65,
+        curl: -0.04,
+        rotation: rotation + 0.26,
+        taper: 0.64,
+        taperPow: 1.7,
+        width: 1.39,
+        twinkleChance: 0.1,
+        delay: 0.07,
+        roundTip: true,
+      });
+      addPetalLayer(x, y, R, palette, {
+        petals: 7,
+        spread: 0.34,
+        length: 0.56,
+        count: 15,
+        cols: [2, 1],
+        drag: 2.38,
+        gravity: 50,
+        life: 2.4,
+        curl: 0.055,
+        rotation: rotation + 0.55,
+        taper: 0.6,
+        taperPow: 1.55,
+        width: 1.44,
+        twinkleChance: 0.14,
+        delay: 0.14,
+        roundTip: true,
+      });
+      addPetalLayer(x, y, R, palette, {
+        petals: 9,
+        spread: 0.28,
+        length: 0.35,
+        count: 7,
+        cols: [2, 3],
+        drag: 2.6,
+        gravity: 44,
+        life: 2.05,
+        curl: 0.03,
+        rotation,
+        taper: 0.5,
+        width: 1.62,
+        twinkleChance: 0.22,
+        delay: 0.2,
+      });
+      addCoreFlare(x, y, R, palette, { count: 26, rays: 10, rayLen: 0.3, gravity: 40, delay: 0.22 });
+      addGlitter(x, y, R, palette, {
+        count: 42,
+        cols: [1, 2, 3],
+        speedMin: 0.25,
+        speedMax: 1,
+        drag: 1.8,
+        gravity: 54,
+        lifeMin: 1.4,
+        lifeMax: 2.5,
+        delay: 0.07,
+      });
+    },
+
+    chrysanthemum(x, y, R, palette) {
+      const rotation = rnd(0, TAU);
+      addPetalLayer(x, y, R, palette, {
+        petals: 18,
+        spread: 0.078,
+        length: 1.02,
+        count: 14,
+        cols: [1, 2],
+        drag: 1.58,
+        gravity: 52,
+        life: 3.35,
+        curl: 0.12,
+        curlVary: true,
+        rotation,
+        taper: 0.34,
+        taperPow: 1.3,
+        width: 1.2,
+        twinkleChance: 0.15,
+        angleJitter: 0.024,
+      });
+      addPetalLayer(x, y, R, palette, {
+        petals: 14,
+        spread: 0.085,
+        length: 0.8,
+        count: 11,
+        cols: [0, 1],
+        drag: 1.72,
+        gravity: 48,
+        life: 3.05,
+        curl: 0.1,
+        curlVary: true,
+        rotation: rotation + 0.23,
+        taper: 0.36,
+        width: 1.22,
+        twinkleChance: 0.12,
+        delay: 0.06,
+      });
+      addPetalLayer(x, y, R, palette, {
+        petals: 11,
+        spread: 0.092,
+        length: 0.59,
+        count: 9,
+        cols: [2, 1],
+        drag: 1.9,
+        gravity: 42,
+        life: 2.7,
+        curl: 0.075,
+        curlVary: true,
+        rotation: rotation + 0.5,
+        taper: 0.36,
+        width: 1.34,
+        twinkleChance: 0.25,
+        delay: 0.12,
+      });
+      addPetalLayer(x, y, R, palette, {
+        petals: 9,
+        spread: 0.05,
+        length: 1.1,
+        count: 6,
+        cols: [2, 3],
+        drag: 1.48,
+        gravity: 54,
+        life: 3.4,
+        curl: 0.16,
+        curlVary: true,
+        rotation: rotation + 0.1,
+        taper: 0.1,
+        width: 1.4,
+        twinkleChance: 0.35,
+        angleJitter: 0.03,
+        delay: 0.04,
+      });
+      addCoreFlare(x, y, R, palette, { count: 24, rays: 9, rayLen: 0.27, gravity: 38, delay: 0.18 });
+      addGlitter(x, y, R, palette, {
+        count: 52,
+        cols: [1, 2, 3],
+        speedMin: 0.16,
+        speedMax: 1.04,
+        drag: 1.48,
+        gravity: 54,
+        lifeMin: 1.6,
+        lifeMax: 2.8,
+        delay: 0.06,
+      });
+    },
+
+    lily(x, y, R, palette) {
+      const rotation = rnd(0, TAU);
+      addPetalLayer(x, y, R, palette, {
+        petals: 6,
+        spread: 0.31,
+        length: 1.03,
+        count: 27,
+        cols: [0, 1],
+        drag: 2.06,
+        gravity: 52,
+        life: 3,
+        curl: 0.032,
+        rotation,
+        taper: 0.7,
+        taperPow: 1.2,
+        width: 1.5,
+        twinkleChance: 0.1,
+        angleJitter: 0.02,
+      });
+      addPetalLayer(x, y, R, palette, {
+        petals: 6,
+        spread: 0.31,
+        length: 0.71,
+        count: 21,
+        cols: [1, 2],
+        drag: 2.22,
+        gravity: 50,
+        life: 2.65,
+        curl: -0.04,
+        rotation: rotation + Math.PI / 6,
+        taper: 0.68,
+        taperPow: 1.2,
+        width: 1.46,
+        twinkleChance: 0.1,
+        angleJitter: 0.02,
+        delay: 0.08,
+      });
+      addPetalLayer(x, y, R, palette, {
+        petals: 6,
+        spread: 0.06,
+        length: 0.86,
+        count: 8,
+        cols: [2, 3],
+        drag: 2.25,
+        gravity: 46,
+        life: 2.3,
+        curl: 0.02,
+        rotation,
+        taper: 0.15,
+        width: 1.3,
+        twinkleChance: 0.3,
+        delay: 0.1,
+      });
+      addStamens(x, y, R, palette, { rotation: rotation + Math.PI / 12, count: 6, delay: 0.17 });
+      addCoreFlare(x, y, R, palette, { count: 26, rays: 8, rayLen: 0.28, gravity: 40, delay: 0.22 });
+      addGlitter(x, y, R, palette, {
+        count: 36,
+        cols: [1, 2, 3],
+        speedMin: 0.22,
+        speedMax: 0.98,
+        drag: 1.95,
+        gravity: 52,
+        lifeMin: 1.3,
+        lifeMax: 2.4,
+        delay: 0.1,
+      });
+    },
+
+    willow(x, y, R, palette) {
+      const rotation = rnd(0, TAU);
+      addPetalLayer(x, y, R, palette, {
+        petals: 12,
+        spread: 0.058,
+        length: 1.16,
+        count: 16,
+        cols: [1, 2],
+        drag: 1.24,
+        gravity: 102,
+        life: 3.85,
+        curl: 0.025,
+        rotation,
+        taper: 0.28,
+        taperPow: 1.2,
+        width: 1.2,
+        twinkleChance: 0.16,
+        angleJitter: 0.024,
+      });
+      addPetalLayer(x, y, R, palette, {
+        petals: 9,
+        spread: 0.062,
+        length: 0.9,
+        count: 13,
+        cols: [0, 1],
+        drag: 1.35,
+        gravity: 102,
+        life: 3.55,
+        curl: -0.03,
+        rotation: rotation + 0.4,
+        taper: 0.3,
+        width: 1.22,
+        twinkleChance: 0.14,
+        delay: 0.07,
+      });
+      addPetalLayer(x, y, R, palette, {
+        petals: 6,
+        spread: 0.07,
+        length: 0.62,
+        count: 10,
+        cols: [2, 1],
+        drag: 1.55,
+        gravity: 96,
+        life: 3.1,
+        curl: 0.04,
+        rotation: rotation + 0.8,
+        taper: 0.3,
+        width: 1.32,
+        twinkleChance: 0.25,
+        delay: 0.13,
+      });
+      addCoreFlare(x, y, R, palette, { count: 18, rays: 6, rayLen: 0.25, gravity: 48, delay: 0.18 });
+      addGlitter(x, y, R, palette, {
+        count: 86,
+        cols: [1, 2, 3],
+        speedMin: 0.2,
+        speedMax: 1.05,
+        drag: 1.08,
+        gravity: 100,
+        lifeMin: 1.8,
+        lifeMax: 3.6,
+        width: 1.22,
+        delay: 0.06,
+      });
+    },
+  };
+
+  /* ————— launching ————— */
+
+  class Rocket {
+    constructor(sx, sy, tx, ty, type, R, paletteKey) {
+      this.sx = sx;
+      this.sy = sy;
+      this.tx = tx;
+      this.ty = ty;
+      this.x = sx;
+      this.y = sy;
+      this.px = sx;
+      this.py = sy;
+      this.type = type;
+      this.R = R;
+      this.paletteKey = paletteKey;
+      this.palette = PALETTES[paletteKey];
+      this.color = this.palette[3];
+      this.age = 0;
+      this.gravity = 145;
+      const vertical = sy - ty;
+      this.duration = clamp(0.62 + (vertical / state.H) * 0.32 + rnd(-0.025, 0.045), 0.66, 1.02);
+      this.vy = (ty - sy - 0.5 * this.gravity * this.duration * this.duration) / this.duration;
+      this.vx = (tx - sx) / this.duration;
+      this.sway = rnd(-1, 1) * Math.min(12, state.W * 0.014);
+      this.waves = rnd(1.2, 2);
+      this.swayPhase = rnd(0, TAU);
+    }
+
+    update(dt) {
+      this.age += dt;
+      const p = Math.min(1, this.age / this.duration);
+      this.px = this.x;
+      this.py = this.y;
+      const eased = 1 - Math.pow(1 - p, 1.75);
+      this.x =
+        this.sx +
+        (this.tx - this.sx) * eased +
+        Math.sin(p * Math.PI) * this.sway * Math.sin(p * Math.PI * this.waves + this.swayPhase);
+      this.y = this.sy + this.vy * this.age + 0.5 * this.gravity * this.age * this.age;
+
+      return p < 1;
+    }
+  }
+
+  function launchShot(shot) {
+    const paletteKeys = Object.keys(PALETTES);
+    if (!paletteKeys.includes(shot.palette)) return;
+    const R = baseRadius(shot.scale * rnd(0.95, 1.05));
+    const w = state.W;
+    const flowH = state.H;
+    let tx = w * shot.x + rnd(-0.018, 0.018) * w;
+    let ty = state.stageH * shot.y + rnd(-0.014, 0.014) * state.stageH;
+    const minX = Math.min(w * 0.5, R * 1.02);
+    const maxX = Math.max(w * 0.5, w - R * 1.02);
+    const minY = Math.min(flowH * 0.5, R * 0.9 + 16);
+    const maxY = Math.max(flowH * 0.3, flowH - R * 0.55);
+    tx = clamp(tx, minX, maxX);
+    ty = clamp(ty, minY, maxY);
+    const sx = clamp(tx + rnd(-0.07, 0.07) * w, w * 0.08, w * 0.92);
+    const sy = flowH + 12;
+    rockets.push(new Rocket(sx, sy, tx, ty, shot.type, R, shot.palette));
+    state.idleTime = 0;
+  }
+
+  function explode(rocket) {
+    const builder = BUILDERS[rocket.type];
+    if (!builder) return;
+    builder(rocket.x, rocket.y, rocket.R, rocket.palette);
+    flashes.push({
+      x: rocket.x,
+      y: rocket.y,
+      radius: rocket.R,
+      age: 0,
+      life: 0.65,
+      palette: rocket.palette,
+    });
+  }
+
+  /* ————— update / render ————— */
+
+  function update(dt) {
+    state.time += dt;
+    if (state.time >= state.nextLaunchAt) {
+      const shots = getShots();
+      launchShot(shots[state.shotIndex % shots.length]);
+      state.shotIndex += 1;
+      let gap = rnd(state.isMobile ? 0.92 : 0.76, state.isMobile ? 1.1 : 0.95);
+      if (state.shotIndex % shots.length === 0) gap += 0.35;
+      state.nextLaunchAt = state.time + gap;
+    }
+
+    for (let i = flashes.length - 1; i >= 0; i -= 1) {
+      flashes[i].age += dt;
+      if (flashes[i].age >= flashes[i].life) {
+        flashes[i] = flashes[flashes.length - 1];
+        flashes.pop();
+      }
+    }
+
+    for (let i = rockets.length - 1; i >= 0; i -= 1) {
+      const rocket = rockets[i];
+      const alive = rocket.update(dt);
+      if (!alive) {
+        rockets[i] = rockets[rockets.length - 1];
+        rockets.pop();
+        explode(rocket);
+      }
+    }
+
+    const { W, H } = state;
+    for (let i = particles.length - 1; i >= 0; i -= 1) {
+      const particle = particles[i];
+      particle.update(dt);
+      const offscreen = particle.x < -90 || particle.x > W + 90 || particle.y > H + 90 || particle.y < -220;
+      const tooOld = particle.delay <= 0 && particle.life / particle.maxLife < 0.64;
+      if (particle.life <= 0 || offscreen || tooOld) {
+        particles[i] = particles[particles.length - 1];
+        particles.pop();
+      }
+    }
+  }
+
+  function particleAlpha(particle) {
+    if (particle.delay > 0) return 0;
+    const k = particle.life / particle.maxLife;
+    if (k < 0.64) return 0;
+    let alpha = particle.alpha * Math.pow(k, particle.fade);
+    if (particle.twinkle) alpha *= 0.55 + 0.45 * Math.sin(particle.phase + state.time * particle.twinkle);
+    return Math.min(1, Math.max(0, alpha));
+  }
+
+  function render(dt) {
+    const active = particles.length > 0 || rockets.length > 0 || flashes.length > 0;
+    if (active) {
+      state.idleTime = 0;
+    } else {
+      state.idleTime += dt;
+      if (state.idleTime > 0.95) {
+        ctx.clearRect(0, 0, state.W, state.H);
+        return;
+      }
+    }
+
+    const c = ctx;
+    const { W, H } = state;
+    const fade = 1 - Math.exp(-dt * 8.4);
+    c.globalCompositeOperation = 'destination-out';
+    c.globalAlpha = 1;
+    c.fillStyle = `rgba(0,0,0,${fade})`;
+    c.fillRect(0, 0, W, H);
+
+    // Soft dusk-like haze under each bloom gives the colorful strokes
+    // contrast against the bright pastel castle photo.
+    c.globalCompositeOperation = 'source-over';
+    c.globalAlpha = 1;
+    for (const flash of flashes) {
+      const k = clamp(1 - flash.age / flash.life, 0, 1);
+      if (k <= 0) continue;
+      const radius = flash.radius * (1.22 + 0.42 * Math.pow(1 - k, 0.6));
+      const gradient = c.createRadialGradient(flash.x, flash.y, 0, flash.x, flash.y, radius);
+      gradient.addColorStop(0, `rgba(23, 10, 44, ${0.14 * k})`);
+      gradient.addColorStop(0.42, `rgba(23, 10, 44, ${0.06 * k})`);
+      gradient.addColorStop(0.78, `rgba(23, 10, 44, ${0.018 * k})`);
+      gradient.addColorStop(1, 'rgba(23, 10, 44, 0)');
+      c.fillStyle = gradient;
+      c.beginPath();
+      c.arc(flash.x, flash.y, radius, 0, TAU);
+      c.fill();
+    }
+
+    // 1) dark definition pass
+    c.globalCompositeOperation = 'source-over';
+    c.lineCap = 'round';
+    for (const rocket of rockets) {
+      c.globalAlpha = 0.2;
+      c.strokeStyle = 'rgb(24, 10, 44)';
+      c.lineWidth = 5;
+      c.beginPath();
+      c.moveTo(rocket.px, rocket.py);
+      c.lineTo(rocket.x, rocket.y);
+      c.stroke();
+    }
+    for (let i = 0; i < particles.length; i += 1) {
+      const particle = particles[i];
+      const alpha = particleAlpha(particle);
+      if (alpha < 0.03) continue;
+      c.globalAlpha = Math.min(0.24, alpha * 0.1);
+      c.strokeStyle = 'rgb(24, 10, 44)';
+      c.lineWidth = particle.width * (2.3 + 0.35 * Math.sqrt(particle.life / particle.maxLife));
+      c.beginPath();
+      c.moveTo(particle.px, particle.py);
+      c.lineTo(particle.x, particle.y);
+      c.stroke();
+    }
+
+    // 2) luminous color pass
+    c.globalCompositeOperation = 'lighter';
+    c.lineCap = 'round';
+    for (const flash of flashes) {
+      const k = clamp(1 - flash.age / flash.life, 0, 1);
+      if (k <= 0) continue;
+      const light = flash.palette[3];
+      const radius = flash.radius * (0.62 + 0.25 * Math.pow(1 - k, 0.6));
+      const gradient = c.createRadialGradient(flash.x, flash.y, 0, flash.x, flash.y, radius);
+      gradient.addColorStop(0, `rgba(${light.r}, ${light.g}, ${light.b}, ${0.22 * k})`);
+      gradient.addColorStop(0.42, `rgba(${light.r}, ${light.g}, ${light.b}, ${0.1 * k})`);
+      gradient.addColorStop(1, `rgba(${light.r}, ${light.g}, ${light.b}, 0)`);
+      c.globalAlpha = 1;
+      c.fillStyle = gradient;
+      c.beginPath();
+      c.arc(flash.x, flash.y, radius, 0, TAU);
+      c.fill();
+    }
+    for (const rocket of rockets) {
+      drawGlow(c, rocket.x, rocket.y, 16, rocket.color, 0.43);
+      c.globalAlpha = 0.88;
+      c.strokeStyle = rocket.color.css;
+      c.lineWidth = 2.2;
+      c.beginPath();
+      c.moveTo(rocket.px, rocket.py);
+      c.lineTo(rocket.x, rocket.y);
+      c.stroke();
+      c.globalAlpha = 0.96;
+      c.fillStyle = '#fff8e9';
+      c.beginPath();
+      c.arc(rocket.x, rocket.y, 1.9, 0, TAU);
+      c.fill();
+    }
+    for (let i = 0; i < particles.length; i += 1) {
+      const particle = particles[i];
+      const alpha = particleAlpha(particle);
+      if (alpha < 0.03) continue;
+      const k = particle.life / particle.maxLife;
+      if (particle.width >= 1.38 && alpha > 0.24) {
+        c.globalAlpha = alpha * 0.34;
+        c.strokeStyle = particle.color.css;
+        c.lineWidth = particle.width * 3.3;
+        c.beginPath();
+        c.moveTo(particle.px, particle.py);
+        c.lineTo(particle.x, particle.y);
+        c.stroke();
+      }
+      c.globalAlpha = alpha;
+      c.strokeStyle = particle.color.css;
+      c.lineWidth = particle.width * (0.6 + 0.45 * Math.sqrt(k));
+      c.beginPath();
+      c.moveTo(particle.px, particle.py);
+      c.lineTo(particle.x, particle.y);
+      c.stroke();
+      if (particle.glow) {
+        const glowSize = particle.glowSize || particle.width * 6;
+        drawGlow(c, particle.x, particle.y, glowSize, particle.color, Math.min(1, alpha * 0.45));
+      }
+    }
+    c.globalAlpha = 1;
+    c.globalCompositeOperation = 'source-over';
+  }
+
+  function frame(now) {
+    if (!state.active) return;
+    rafId = window.requestAnimationFrame(frame);
+    if (!state.lastFrame) state.lastFrame = now;
+    let dt = (now - state.lastFrame) / 1000;
+    state.lastFrame = now;
+    if (!(dt > 0)) return;
+    dt = Math.min(dt, 0.04);
+    update(dt);
+    render(dt);
+  }
+
+  /* ————— lifecycle ————— */
+
+  function resize() {
+    const stageWidth = Math.max(280, window.innerWidth);
+    const stageHeight = Math.max(320, window.innerHeight);
+    const flowWidth = Math.max(1, container.clientWidth || stageWidth);
+    const flowHeight = Math.max(1, container.clientHeight || Math.round(stageHeight * 0.7));
+    state.stageW = stageWidth;
+    state.stageH = stageHeight;
+    state.W = flowWidth;
+    state.H = flowHeight;
+    state.isMobile = stageWidth <= 840;
+    state.shortLandscape = stageWidth > stageHeight * 1.4 && stageHeight <= 560;
+    state.dpr = Math.min(window.devicePixelRatio || 1, state.isMobile ? 1.55 : 1.75);
+    state.detail = (state.isMobile ? 0.78 : 1.15) * (state.reducedMotion ? 0.62 : 1);
+    canvas.width = Math.max(1, Math.round(flowWidth * state.dpr));
+    canvas.height = Math.max(1, Math.round(flowHeight * state.dpr));
+    ctx.setTransform(state.dpr, 0, 0, state.dpr, 0, 0);
+    particles.length = 0;
+    rockets.length = 0;
+    flashes.length = 0;
+    ctx.clearRect(0, 0, flowWidth, flowHeight);
+    state.idleTime = 0;
+    state.lastFrame = 0;
+  }
+
+  function startAmbient() {
+    if (state.active || state.reducedMotion || state.revealed) return;
+    resize();
+    state.active = true;
+    state.time = 0;
+    state.nextLaunchAt = 0.35;
+    state.shotIndex = 0;
+    state.idleTime = 0;
+    state.lastFrame = 0;
+    rafId = window.requestAnimationFrame(frame);
+  }
+
+  function stopAmbient() {
+    state.active = false;
+    if (rafId) {
+      window.cancelAnimationFrame(rafId);
+      rafId = 0;
+    }
+    particles.length = 0;
+    rockets.length = 0;
+    flashes.length = 0;
+    ctx.clearRect(0, 0, state.W, state.H);
+  }
+
+  document.addEventListener('hanabi:reveal', () => {
+    state.revealed = true;
+    stopAmbient();
+  });
+
+  window.addEventListener('resize', () => {
+    if (!state.active) return;
+    if (resizeRaf) window.cancelAnimationFrame(resizeRaf);
+    resizeRaf = window.requestAnimationFrame(() => {
+      resizeRaf = 0;
+      if (state.active) resize();
+    });
+  });
+
+  const handleMotion = (event) => {
+    state.reducedMotion = event.matches;
+    if (state.reducedMotion) {
+      stopAmbient();
+    } else if (!state.revealed) {
+      startAmbient();
+    }
+  };
+  if (typeof motionQuery.addEventListener === 'function') motionQuery.addEventListener('change', handleMotion);
+  else if (typeof motionQuery.addListener === 'function') motionQuery.addListener(handleMotion);
+
+  if (!state.reducedMotion && !state.revealed) startAmbient();
+  else resize();
 })();
 
 </script>
