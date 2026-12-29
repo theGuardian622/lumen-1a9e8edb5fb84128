@@ -8,6 +8,8 @@
 <meta name="color-scheme" content="dark">
 <title>to 小郁</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230a1a2c'/%3E%3Ccircle cx='32' cy='32' r='23' fill='none' stroke='%23d2b077' stroke-opacity='.55' stroke-width='3'/%3E%3Cpath d='M32 12C34 25 39 30 52 32C39 34 34 39 32 52C30 39 25 34 12 32C25 30 30 25 32 12Z' fill='%23eccd94'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="dns-prefetch" href="//cdn.jsdelivr.net">
 <style>
 @font-face{
   font-family:"Envelope Latin";
@@ -1349,7 +1351,7 @@
   </section>
 
   <div class="sr-only" id="live" role="status" aria-live="polite" aria-atomic="true"></div>
-  <audio id="bgm" preload="auto" src="assets/bgm.mp3"></audio>
+  <audio id="bgm" preload="auto"></audio>
 </main>
 
 <script>
@@ -1365,24 +1367,83 @@
   var bgm = document.getElementById('bgm');
 
   var phase = 'closed';
+  var musicWanted = false;
+  var bgmFallbackTimer = null;
+  var localHost = location.protocol === 'file:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1' || location.hostname === '[::1]';
+  var BGM_SOURCES = localHost ? ['assets/bgm.mp3'] : [
+    'https://cdn.jsdelivr.net/gh/theGuardian622/lumen-1a9e8edb5fb84128@main/assets/bgm.mp3',
+    'assets/bgm.mp3'
+  ];
+  var bgmSource = 0;
 
-  function syncSoundUI() {
-    var playing = !bgm.paused && !bgm.ended;
-    soundBtn.classList.toggle('is-muted', !playing);
-    soundBtn.setAttribute('aria-label', playing ? '关闭音乐' : '播放音乐');
+  function clearBgmFallbackTimer() {
+    if (bgmFallbackTimer) {
+      window.clearTimeout(bgmFallbackTimer);
+      bgmFallbackTimer = null;
+    }
   }
 
-  function startMusic() {
-    try { bgm.volume = 0.58; } catch (e) {}
-    try {
-      var p = bgm.play();
-      if (p && typeof p.catch === 'function') {
-        p.catch(function () { syncSoundUI(); });
+  function loadBgmSource() {
+    try { bgm.pause(); } catch (e) {}
+    bgm.src = BGM_SOURCES[bgmSource];
+    bgm.load();
+  }
+
+  function syncSoundUI() {
+    var playing = !bgm.paused && !bgm.ended && bgm.readyState >= 2;
+    soundBtn.classList.toggle('is-muted', !playing);
+    soundBtn.setAttribute('aria-label', playing ? '关闭音乐' : '播放音乐');
+    soundBtn.title = playing ? '关闭音乐' : '播放音乐';
+  }
+
+  function switchMusicSource() {
+    if (bgmSource + 1 >= BGM_SOURCES.length) {
+      syncSoundUI();
+      return;
+    }
+    clearBgmFallbackTimer();
+    bgmSource += 1;
+    loadBgmSource();
+    if (musicWanted) {
+      try {
+        var retry = bgm.play();
+        if (retry && typeof retry.catch === 'function') retry.catch(function () { syncSoundUI(); });
+      } catch (e) {
+        syncSoundUI();
       }
-    } catch (e) {
+    } else {
       syncSoundUI();
     }
   }
+
+  function startMusic() {
+    musicWanted = true;
+    try { bgm.volume = 0.58; } catch (e) {}
+    clearBgmFallbackTimer();
+    var sourceAtTry = bgmSource;
+    var p = null;
+    try {
+      p = bgm.play();
+    } catch (e) {
+      if (musicWanted && bgmSource === sourceAtTry) switchMusicSource();
+      return;
+    }
+    if (p && typeof p.catch === 'function') {
+      p.catch(function () {
+        syncSoundUI();
+        if (musicWanted && bgmSource === sourceAtTry) switchMusicSource();
+      });
+    }
+    if (BGM_SOURCES.length > 1) {
+      bgmFallbackTimer = window.setTimeout(function () {
+        bgmFallbackTimer = null;
+        if (!musicWanted || bgmSource !== sourceAtTry) return;
+        if (bgm.readyState < 2 || (bgm.paused === false && bgm.currentTime < 0.05)) switchMusicSource();
+      }, 8000);
+    }
+  }
+
+  loadBgmSource();
 
   function crumbBurst() {
     var sr = seal.getBoundingClientRect();
@@ -1438,9 +1499,20 @@
   });
 
   bgm.addEventListener('play', syncSoundUI);
+  bgm.addEventListener('playing', function () { clearBgmFallbackTimer(); syncSoundUI(); });
+  bgm.addEventListener('canplay', function () { clearBgmFallbackTimer(); syncSoundUI(); });
+  bgm.addEventListener('loadeddata', syncSoundUI);
   bgm.addEventListener('pause', syncSoundUI);
-  bgm.addEventListener('ended', syncSoundUI);
-  bgm.addEventListener('error', syncSoundUI);
+  bgm.addEventListener('ended', function () { musicWanted = false; syncSoundUI(); });
+  bgm.addEventListener('error', function () {
+    syncSoundUI();
+    if (bgmSource + 1 < BGM_SOURCES.length) switchMusicSource();
+  });
+
+  document.addEventListener('pointerdown', function (ev) {
+    if (soundBtn.contains(ev.target)) return;
+    if (phase !== 'closed' && musicWanted && bgm.paused) startMusic();
+  }, true);
 
   soundBtn.addEventListener('click', function () {
     if (bgm.paused) {
@@ -1449,6 +1521,8 @@
       }
       startMusic();
     } else {
+      musicWanted = false;
+      clearBgmFallbackTimer();
       bgm.pause();
     }
   });
